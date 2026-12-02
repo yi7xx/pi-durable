@@ -4,6 +4,18 @@
 
 > **Sider Bot 的进程随时会死（OOM、发版、宿主被回收），凭什么不丢消息、不重复执行副作用？**
 
+## 先看图
+
+开始之前先花 10 分钟看下面 4 张图，带着"这里为什么这样设计"的疑问去读资料。
+
+![整体架构](../diagrams/01-architecture.svg)
+
+![数据模型](../diagrams/02-data-model.svg)
+
+![Task 状态机](../diagrams/05-task-state-machine.svg)
+
+![Effect sandwich](../diagrams/06-effect-sandwich.svg)
+
 ## 今日目标
 
 学完你应该能做到：
