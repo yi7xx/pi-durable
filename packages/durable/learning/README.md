@@ -17,12 +17,20 @@
    - 所有权树
 3. **能决策**：交出一份《Sider Bot on pi-durable 架构方案 v1》和一个能演示的 POC。
 
+## 一图看懂
+
+![pi-durable 整体架构](diagrams/01-architecture.svg)
+
+共 9 张架构图，见 [diagrams/](diagrams/README.md)。durable 的每一部分在哪天学、学到什么程度，见 [coverage.md](coverage.md)。
+
 ## 目录
 
 ```
 learning/
 ├── README.md                 ← 你在这里：总览和工作流程
 ├── sider-bot-lens.md         ← 用 Sider Bot 的视角看 pi-durable：能力对照表 + 一周要回答的设计问题
+├── coverage.md               ← 知识覆盖地图：README / spec / 示例 / 源码，每一项在哪天学、学到什么程度
+├── diagrams/                 ← 9 张 SVG 架构图
 ├── day1/README.md            ← 心智模型 + 崩溃恢复
 ├── day1/crash-lab.ts         ← 崩溃实验室（可运行）
 ├── day2/README.md            ← 对话、Inbox、多线程、记忆、工具
