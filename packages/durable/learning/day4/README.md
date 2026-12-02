@@ -6,6 +6,12 @@
 
 今天要定下架构问题 **A1（Session 粒度）**。
 
+## 先看图
+
+![group commit](../diagrams/04-group-commit.svg)
+
+![整体架构（重看 Session 层）](../diagrams/01-architecture.svg)
+
 ## 今日目标
 
 - [ ] 讲清楚 mutation line 和 group commit：回调串行执行、存储重叠进行、结果按线序发布
