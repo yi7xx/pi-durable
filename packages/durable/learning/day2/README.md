@@ -4,6 +4,14 @@
 
 > **成千上万个 thread 同时找 Sider Bot，用户还会连发、插话、重复投递。消息怎么路由、排队、去重？Bot 怎么记住事情？**
 
+## 先看图
+
+![一次回答的流转](../diagrams/03-run-flow.svg)
+
+![所有权树](../diagrams/08-ownership-tree.svg)
+
+![Sider Bot 参考架构（草案）](../diagrams/09-sider-bot-target.svg)
+
 ## 今日目标
 
 - [ ] 说清楚 Submission 的生命周期，以及 `wait()` 会有哪几种结局
