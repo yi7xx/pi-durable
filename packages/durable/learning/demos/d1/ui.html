@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D1 · Sider Bot 崩溃恢复实验台</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#d7dce5; --dim:#8a93a6; --accent:#5aa9ff;
+          --green:#3fb950; --red:#f85149; --yellow:#d29922; --purple:#bc8cff; --cyan:#39c5cf; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; gap:14px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0 8px 0 0; }
+  .status { padding:3px 10px; border-radius:12px; font-weight:600; }
+  .status.running { background:#12351d; color:var(--green); } .status.stopped { background:#3a1517; color:var(--red); } .status.starting { background:#3a2d10; color:var(--yellow); }
+  button { background:#232835; color:var(--text); border:1px solid #333a4a; border-radius:6px; padding:4px 10px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); } button.kill { background:#4a1518; border-color:#7a2228; } button.kill:hover { border-color:var(--red); }
+  label { color:var(--dim); cursor:pointer; user-select:none; } label input { vertical-align:middle; }
+  .crashes { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:6px 14px; border-bottom:1px solid var(--line); background:#13161c; }
+  .crashes b { color:var(--red); } .crashes label.on { color:var(--red); font-weight:600; }
+  main { flex:1; display:grid; grid-template-columns: 330px 1fr 1.1fr; min-height:0; }
+  section { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  section h2 { font-size:12px; margin:0; padding:8px 12px; color:var(--dim); border-bottom:1px solid var(--line); text-transform:uppercase; letter-spacing:.5px; display:flex; justify-content:space-between; align-items:center; }
+  .scroll { overflow:auto; flex:1; padding:8px 10px; }
+  /* 飞书群 */
+  .msg { margin:8px 0; max-width:92%; } .msg .who { font-size:11px; color:var(--dim); }
+  .msg .bubble { padding:6px 10px; border-radius:8px; background:#232835; display:inline-block; white-space:pre-wrap; }
+  .msg.user { margin-left:auto; text-align:right; } .msg.user .bubble { background:#1d3557; }
+  .badge { font-size:10px; padding:1px 6px; border-radius:8px; margin-left:4px; }
+  .badge.ok { background:#12351d; color:var(--green); } .badge.no { background:#3a2d10; color:var(--yellow); }
+  .msg .tools { font-size:11px; margin-top:2px; } .msg .tools a { color:var(--accent); cursor:pointer; }
+  .composer { border-top:1px solid var(--line); padding:8px; display:flex; flex-direction:column; gap:6px; }
+  .composer textarea { width:100%; height:48px; background:#0d0f13; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; resize:none; }
+  .presets { display:flex; gap:4px; flex-wrap:wrap; } .presets button { font-size:11px; padding:2px 6px; }
+  /* 时间线 */
+  .ev { padding:3px 6px; border-left:3px solid transparent; margin:2px 0; white-space:pre-wrap; word-break:break-all; }
+  .ev .t { color:var(--dim); font-size:11px; margin-right:6px; font-family:ui-monospace,Menlo,monospace; }
+  .ev.start { border-color:var(--green); background:#0f2216; margin-top:10px; } .ev.crash, .ev.exit { border-color:var(--red); background:#2a1214; }
+  .ev.user { border-color:#1d6fd8; } .ev.feishu-send { border-color:var(--cyan); } .ev.feishu-dup { border-color:var(--yellow); color:var(--yellow); }
+  .ev.feishu-retry { border-color:var(--yellow); } .ev.model { color:var(--purple); } .ev.tool { color:var(--cyan); }
+  .ev.info { color:var(--dim); } .ev.error { color:var(--red); }
+  .commit { border:1px solid #2c3445; border-radius:6px; margin:4px 0 4px 6px; background:#12151b; }
+  .commit .head { padding:3px 8px; cursor:pointer; color:var(--green); font-size:12px; }
+  .commit .w { padding:1px 8px 1px 14px; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; }
+  .commit .w .tb { display:inline-block; min-width:150px; color:var(--accent); }
+  .commit pre { display:none; margin:0; padding:6px 10px; font-size:11px; color:var(--dim); border-top:1px solid #2c3445; max-height:260px; overflow:auto; }
+  .commit.open pre { display:block; }
+  .proc { font-size:10px; padding:0 5px; border-radius:6px; background:#232835; color:var(--dim); margin-right:4px; }
+  /* 数据库 */
+  .tabs { display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid var(--line); }
+  .tabs button { border-radius:6px 6px 0 0; border-bottom:none; } .tabs button.active { background:var(--accent); color:#000; }
+  table { border-collapse:collapse; width:100%; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; }
+  th { text-align:left; color:var(--dim); font-weight:normal; border-bottom:1px solid var(--line); padding:3px 6px; position:sticky; top:0; background:var(--panel); }
+  td { padding:3px 6px; border-bottom:1px solid #1d212a; vertical-align:top; word-break:break-all; }
+  tr { cursor:pointer; } tr:hover td { background:#1b1f28; }
+  tr.flash td { animation: flash 2.5s ease-out; } @keyframes flash { from { background:#3a3410; } to { background:transparent; } }
+  .st { padding:0 6px; border-radius:6px; } .st.pending{background:#3a2d10;color:var(--yellow)} .st.running{background:#10304a;color:var(--accent)}
+  .st.sleeping{background:#2a1f45;color:var(--purple)} .st.waiting{background:#123a3c;color:var(--cyan)} .st.terminal{background:#1f2430;color:var(--dim)}
+  .st.placed{background:#10304a;color:var(--accent)} .st.done{background:#12351d;color:var(--green)} .st.queued{background:#3a2d10;color:var(--yellow)} .st.unanswered{background:#3a1517;color:var(--red)}
+  .detail { border-top:1px solid var(--line); max-height:40%; overflow:auto; display:none; }
+  .detail.show { display:block; } .detail pre { margin:0; padding:8px 12px; font-size:11px; }
+  .detail .bar { padding:4px 12px; color:var(--dim); display:flex; justify-content:space-between; }
+  .meta { padding:6px 10px; color:var(--dim); font-size:11.5px; border-top:1px solid var(--line); }
+  /* 提示 */
+  .tip { position:fixed; right:16px; bottom:16px; max-width:430px; background:#1c2433; border:1px solid var(--accent); border-radius:8px; padding:10px 12px; box-shadow:0 6px 24px #0008; display:none; }
+  .tip.show { display:block; } .tip b { color:var(--accent); } .tip .x { float:right; cursor:pointer; color:var(--dim); }
+  .tip p { margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>D1 · Sider Bot 崩溃恢复实验台</h1>
+  <span id="status" class="status stopped">● 未启动</span>
+  <button class="kill" onclick="api('kill')" title="不做任何清理，直接杀死 Bot 进程">💀 kill -9</button>
+  <button onclick="api('start')">▶️ 启动 Bot</button>
+  <label><input type="checkbox" id="auto" onchange="api('settings',{autoRestart:this.checked})"> 被杀后自动重启</label>
+  <label title="下次启动 Bot 进程时附加调试参数（端口 9230），见 DEBUG.md">调试：
+    <select id="inspect" onchange="api('settings',{inspect:this.value})">
+      <option value="off">关</option><option value="inspect">--inspect</option><option value="inspect-brk">--inspect-brk（停在第一行）</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="tips" checked> 显示提示</label>
+  <span style="flex:1"></span>
+  <button onclick="if(confirm('清空数据库和时间线，重新开始？'))api('reset')">♻️ 清空重来</button>
+</header>
+<div class="crashes" id="crashes"><b>💣 崩溃点</b><span style="color:var(--dim)">勾选后，Bot 下次运行到那里就 kill -9 自己（触发一次后自动取消）：</span></div>
+<main>
+  <section>
+    <h2>飞书群 <span style="text-transform:none">你 = 用户</span></h2>
+    <div class="scroll" id="chat"></div>
+    <div class="composer">
+      <div class="presets">
+        <button onclick="send('你好')">你好</button>
+        <button onclick="send('明天上海会下雨吗？要是下雨提醒我带伞')">天气 + 提醒</button>
+        <button onclick="send('15 秒后提醒我喝水')">15 秒后提醒</button>
+      </div>
+      <textarea id="input" placeholder="输入消息，Enter 发送。含「天气/下雨」会查天气，含「提醒」会设提醒（「N 秒」指定时间）"></textarea>
+    </div>
+  </section>
+  <section>
+    <h2>时间线 <span><label><input type="checkbox" id="onlyCommits" onchange="renderTimeline()"> 只看 commit</label></span></h2>
+    <div class="scroll" id="timeline"></div>
+  </section>
+  <section style="border-right:none">
+    <h2>数据库 bot.sqlite <span style="text-transform:none">直接 SQL 读出，不经过 durable</span></h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="scroll" id="table" style="padding:0"></div>
+    <div class="meta" id="meta"></div>
+    <div class="detail" id="detail"><div class="bar"><span id="detailTitle"></span><a style="cursor:pointer" onclick="hideDetail()">关闭 ✕</a></div><pre id="detailBody"></pre></div>
+  </section>
+</main>
+<div class="tip" id="tip"><span class="x" onclick="hideTip()">✕</span><b id="tipTitle"></b><p id="tipBody"></p></div>
+
+<script>
+const CRASH_POINTS = [
+  ['inside-commit', '① commit 回调里（还没落盘）'],
+  ['before-ack', '② 消息入库后、回 200 前'],
+  ['model', '③ 模型请求进行中'],
+  ['weather', '④ 天气 API 请求中'],
+  ['after-reply', '⑤ 回复已发、未记账'],
+  ['after-reminder', '⑥ 提醒已发、未记完成'],
+];
+const TABS = ['tasks', 'submissions', 'entries', 'documents'];
+let S = {}, DB = null, EVENTS = [], tab = 'tasks', prevRows = {}, flash = new Set();
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const short = (v, n = 80) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return s && s.length > n ? s.slice(0, n) + '…' : s; };
+const clock = (t) => { const d = new Date(t); return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
+async function api(path, body = {}) { await fetch('/api/' + path, { method: 'POST', body: JSON.stringify(body) }); }
+function send(text) { if (text.trim()) api('send', { text }); }
+$('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e.target.value); e.target.value = ''; } });
+
+// ── 崩溃点 ──
+for (const [point, label] of CRASH_POINTS) {
+  const el = document.createElement('label');
+  el.innerHTML = `<input type="checkbox" data-p="${point}"> ${label}`;
+  el.querySelector('input').onchange = (e) => api('arm', { point, on: e.target.checked });
+  $('crashes').appendChild(el);
+}
+
+// ── 状态 ──
+function renderState() {
+  const b = S.bot ?? {};
+  const label = { running: `● 运行中 · 进程 ${b.pid}`, starting: `● 启动中 · 进程 ${b.pid ?? ''}`, stopped: '● 已停止' }[b.status];
+  $('status').className = 'status ' + b.status; $('status').textContent = label;
+  $('auto').checked = S.autoRestart; $('inspect').value = S.inspect;
+  for (const input of document.querySelectorAll('#crashes input')) {
+    input.checked = S.armed?.includes(input.dataset.p); input.parentElement.classList.toggle('on', input.checked);
+  }
+  renderChat();
+}
+function renderChat() {
+  const items = [
+    ...(S.webhooks ?? []).map((w) => ({ t: w.t, user: true, w })),
+    ...(S.feishu ?? []).map((m) => ({ t: m.t, user: false, m })),
+  ].sort((a, b) => a.t - b.t);
+  $('chat').innerHTML = items.map((it) => it.user
+    ? `<div class="msg user"><div class="who">你 · ${clock(it.t)} · ${it.w.messageId}</div><div class="bubble">${esc(it.w.text)}</div>
+        <div class="tools">${it.w.acked ? '<span class="badge ok">Bot 已回 200</span>' : '<span class="badge no">未收到 200，飞书会重发</span>'}
+        <span class="badge" style="background:#232835">推送 ${it.w.sends} 次</span> · <a onclick="api('resend',{messageId:'${it.w.messageId}'})">重发 webhook</a></div></div>`
+    : `<div class="msg"><div class="who">Sider Bot · ${clock(it.t)} · uuid=${esc(it.m.uuid)}</div><div class="bubble">${esc(it.m.text)}</div></div>`).join('');
+  $('chat').scrollTop = 1e9;
+}
+
+// ── 时间线 ──
+function renderEvent(e, i) {
+  const proc = e.pid ? `<span class="proc">进程 ${e.pid}</span>` : `<span class="proc">飞书/监督</span>`;
+  if (e.kind === 'commit') {
+    const group = e.group > 1 ? `（和另外 ${e.group - 1} 个 commit 合并写盘）` : '';
+    return `<div class="commit" onclick="this.classList.toggle('open')"><div class="head">${proc}💾 commit seq=${e.seq} · ${e.writes.length} 条写入，一个 SQLite 事务 ${group} <span style="color:var(--dim)">${clock(e.t)} · 点击看原始数据</span></div>
+      ${e.writes.map((w) => `<div class="w"><span class="tb">[${esc(w.table)}]</span>${esc(w.text)}</div>`).join('')}
+      <pre>${esc(JSON.stringify(e.writes.map((w) => w.raw), null, 2))}</pre></div>`;
+  }
+  const icon = { start: '▶️', ready: '✅', crash: '💀', exit: '🪦', webhook: '📥', admitted: '📥', ack: '📨', user: '👤', model: '🧠', tool: '🔧',
+    'feishu-send': '📤', 'feishu-dup': '📵', 'feishu-retry': '🔁', reminder: '⏰', delivered: '📮', info: 'ℹ️', error: '❌' }[e.kind] ?? '·';
+  return `<div class="ev ${e.kind}"><span class="t">${clock(e.t)}</span>${proc}${icon} ${esc(e.text)}</div>`;
+}
+function renderTimeline() {
+  const only = $('onlyCommits').checked;
+  $('timeline').innerHTML = EVENTS.filter((e) => !only || ['commit', 'start', 'crash', 'exit'].includes(e.kind)).map(renderEvent).join('');
+  $('timeline').scrollTop = 1e9;
+}
+
+// ── 数据库 ──
+function rowsOf(name) {
+  if (!DB) return [];
+  if (name === 'tasks') return DB.tasks.map((r) => {
+    const s = r.record.state;
+    let info = s.checkpoint !== undefined ? 'checkpoint=' + short(s.checkpoint, 70) : 'outcome=' + short(s.outcome, 70);
+    if (s.status === 'sleeping') info = `until=${clock(s.until)} ` + info;
+    if (s.status === 'waiting') info = `on=${JSON.stringify(s.on)} ` + info;
+    return { key: 'task' + r.id, cells: [r.id, r.kind, `<span class="st ${r.status}">${r.status}</span>`, r.record.restarts ?? '', esc(info)], raw: r };
+  });
+  if (name === 'submissions') return DB.submissions.map((r) => ({ key: 'sub' + r.id, cells: [r.id, esc(r.request_id), `<span class="st ${r.status}">${r.status}</span>`, r.record.entry ?? '', r.record.answer ?? ''], raw: r }));
+  if (name === 'entries') return DB.entries.map((r) => ({ key: 'ent' + r.id, cells: [r.id, r.commit_seq, r.record.kind, esc(short(entryTextOf(r.record), 70))], raw: r }));
+  return DB.documents.map((d) => { const last = d.revisions.at(-1);
+    return { key: 'doc' + d.id + ':' + (last?.seq ?? ''), cells: [d.id, d.kind, d.revisions.length, last ? `seq=${last.seq} ${last.kind}: ${esc(short(last.content, 60))}` : ''], raw: d }; });
+}
+const HEADS = { tasks: ['id', 'kind', 'status', 'restarts', 'state'], submissions: ['id', 'request_id', 'status', 'entry', 'answer'],
+  entries: ['id', 'commit_seq', 'kind', '内容'], documents: ['id', 'kind', '版本数', '最新一版'] };
+function entryTextOf(e) {
+  const m = e.model?.[0]; if (!m) return JSON.stringify(e.data);
+  if (e.kind === 'pi.system') return '（系统提示词 / 工具列表）';
+  if (typeof m.content === 'string') return m.content;
+  return (m.content ?? []).map((p) => p.type === 'text' ? p.text : p.type === 'toolCall' ? `[调用 ${p.name}(${JSON.stringify(p.arguments)})]` : `[${p.type}]`).join(' ');
+}
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map((t) => `<button class="${t === tab ? 'active' : ''}" onclick="tab='${t}';renderTable()">${t} ${DB ? '(' + (DB[t]?.length ?? 0) + ')' : ''}</button>`).join('');
+}
+function renderTable() {
+  renderTabs();
+  const rows = rowsOf(tab);
+  $('table').innerHTML = `<table><tr>${HEADS[tab].map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) =>
+    `<tr class="${flash.has(r.key) ? 'flash' : ''}" onclick="showDetail('${tab}',${i})">${r.cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  $('meta').textContent = DB ? `durable_metadata：下一个 ID = ${DB.meta?.next_id}，下一个 commit 序号 = ${DB.meta?.next_seq}　·　表格高亮 = 刚刚变化的行　·　点击一行看完整 record` : '数据库还没创建';
+}
+function showDetail(name, i) {
+  const row = rowsOf(name)[i];
+  $('detailTitle').textContent = `${name} #${row.cells[0]} 的完整内容（record 列是 JSON）`;
+  $('detailBody').textContent = JSON.stringify(row.raw, null, 2);
+  $('detail').classList.add('show');
+}
+function hideDetail() { $('detail').classList.remove('show'); }
+function onDb(db) {
+  const before = {}; for (const t of TABS) for (const r of rowsOf(t)) before[r.key] = JSON.stringify(r.raw);
+  DB = db; flash = new Set();
+  for (const t of TABS) for (const r of rowsOf(t)) if (before[r.key] !== JSON.stringify(r.raw)) flash.add(r.key);
+  if (Object.keys(before).length === 0) flash = new Set();
+  renderTable();
+}
+
+// ── 提示：在关键时刻提醒你该看什么、该想什么 ──
+const seenTips = new Set();
+function tip(id, title, body) {
+  if (!$('tips').checked || seenTips.has(id)) return;
+  seenTips.add(id); $('tipTitle').textContent = '🔍 ' + title; $('tipBody').innerHTML = body; $('tip').classList.add('show');
+}
+function hideTip() { $('tip').classList.remove('show'); }
+function tipsFor(e) {
+  if (e.kind === 'commit') {
+    const tables = e.writes.map((w) => w.table);
+    if (tables.includes('submissions') && tables.includes('entries') && e.writes.some((w) => /pi\.user/.test(w.text)))
+      tip('admit', '一次 commit 写了好几张表', '用户消息、submission、生成任务、bot.outbound 在<b>同一个</b> SQLite 事务里。想一想：如果它们分成两次 commit，中间崩溃会怎样？（spec §1 不变量 1）');
+    if (e.writes.some((w) => /→ pending/.test(w.text) && /被崩溃打断/.test(w.text)))
+      tip('recover', '这是「恢复」写入', '新进程打开数据库时，把上次死在 <b>running</b> 的任务改回 <b>pending</b>，并把 restarts 加 1。切到 tasks 表看 restarts 列。<br>想一想：为什么 sleeping 的任务不需要这一步？<br>调试：在 <code>src/harness/scheduler.ts:509</code> 下断点。');
+    if (e.writes.some((w) => /sleeping/.test(w.text)))
+      tip('sleep', '提醒任务睡着了', '「几点醒」写进了 tasks 表的 record。现在 kill -9 Bot，它还会准时提醒吗？先预测，再试。');
+    if (e.writes.some((w) => /phase":"execute"/.test(w.text)))
+      tip('intent', '工具执行前，先记下「意图」', 'pi.tool 的 checkpoint 变成 execute，带着参数和 replay 策略，<b>然后</b>才真正调用工具。这就是 effect sandwich 的第一片面包。勾选「④ 天气 API 请求中」再发一条天气消息试试。');
+  }
+  if (e.kind === 'crash' || e.kind === 'exit') tip('crash-' + Math.min(EVENTS.filter((x) => x.kind === 'exit').length, 2), '进程死了。先别看，先预测', '1. 哪些任务会被恢复？它们会从哪个 phase 重新开始？<br>2. 用户会不会收到重复消息、或者收不到消息？<br>把预测写进 answers/day1.md，再看新进程的时间线。');
+  if (e.kind === 'feishu-retry') tip('retry', '飞书重发了同一条 webhook', '观察：这次 webhook 之后，有没有新的 💾？submissions 表多了一行吗？<br>调试：在 <code>src/harness/submissions.ts:230</code> 下断点，看 <code>existing</code>。');
+  if (e.kind === 'feishu-dup') tip('dup', '飞书挡住了一次重复发送', '重启后的进程又发了一次，但用的是同一个 uuid。想一想：如果 uuid 用 Date.now()，用户会看到什么？谁该为「不重复」负责：durable，还是我们？');
+}
+
+// ── SSE ──
+const es = new EventSource('/events');
+es.addEventListener('state', (m) => { S = JSON.parse(m.data); renderState(); });
+es.addEventListener('init', (m) => { EVENTS = JSON.parse(m.data); renderTimeline(); });
+es.addEventListener('events', (m) => { const fresh = JSON.parse(m.data); EVENTS.push(...fresh); renderTimeline(); fresh.forEach(tipsFor); });
+es.addEventListener('db', (m) => onDb(JSON.parse(m.data)));
+es.addEventListener('reset', () => { EVENTS = []; DB = null; seenTips.clear(); renderTimeline(); renderTable(); });
+renderTable();
+</script>
+</body>
+</html>

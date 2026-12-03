@@ -1,5 +1,7 @@
 # pi-durable 一周冲刺：为 Sider Bot 做准备
 
+> **2026-12-03 起改为按 demo 学，从 [`demos/`](demos/README.md) 开始。** 下面的原计划保留，作为参考题库。
+
 > 分支：`learn/week1`，锁定在 `main@2b51668`（2026-12-02，`@earendil-works/pi-durable` 1.7.0 + Unreleased）。整周都不要和上游同步。
 > 目标产品：**Sider Bot**，一个永远在线（always-on）的 Agent，形态类似 Muse 或 Grok bot：常驻在聊天平台，多人多线程同时找它，有记忆，会主动提醒和跟进，能在后台做长任务。
 > 学习方式：**带着问题找答案**。每天先读问题、写下预测，再到 spec、示例、源码和实验里找证据。
@@ -30,7 +32,7 @@ learning/
 ├── README.md                 ← 你在这里：总览和工作流程
 ├── sider-bot-lens.md         ← 用 Sider Bot 的视角看 pi-durable：能力对照表 + 一周要回答的设计问题
 ├── coverage.md               ← 知识覆盖地图：README / spec / 示例 / 源码，每一项在哪天学、学到什么程度
-├── diagrams/                 ← 9 张 SVG 架构图
+├── diagrams/                 ← 9 张架构图（PNG + SVG）
 ├── day1/README.md            ← 心智模型 + 崩溃恢复
 ├── day1/crash-lab.ts         ← 崩溃实验室（可运行）
 ├── day2/README.md            ← 对话、Inbox、多线程、记忆、工具
