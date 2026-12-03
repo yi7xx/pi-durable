@@ -8,13 +8,13 @@
 
 开始之前先花 10 分钟看下面 4 张图，带着"这里为什么这样设计"的疑问去读资料。
 
-![整体架构](../diagrams/01-architecture.svg)
+![整体架构](../diagrams/01-architecture.png)
 
-![数据模型](../diagrams/02-data-model.svg)
+![数据模型](../diagrams/02-data-model.png)
 
-![Task 状态机](../diagrams/05-task-state-machine.svg)
+![Task 状态机](../diagrams/05-task-state-machine.png)
 
-![Effect sandwich](../diagrams/06-effect-sandwich.svg)
+![Effect sandwich](../diagrams/06-effect-sandwich.png)
 
 ## 今日目标
 

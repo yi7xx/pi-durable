@@ -19,7 +19,7 @@
 
 ## 一图看懂
 
-![pi-durable 整体架构](diagrams/01-architecture.svg)
+![pi-durable 整体架构](diagrams/01-architecture.png)
 
 共 9 张架构图，见 [diagrams/](diagrams/README.md)。durable 的每一部分在哪天学、学到什么程度，见 [coverage.md](coverage.md)。
 

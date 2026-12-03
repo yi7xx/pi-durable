@@ -8,9 +8,9 @@
 
 ## 先看图
 
-![持久等待](../diagrams/07-durable-waits.svg)
+![持久等待](../diagrams/07-durable-waits.png)
 
-![Sider Bot 参考架构（看 Outbox 部分）](../diagrams/09-sider-bot-target.svg)
+![Sider Bot 参考架构（看 Outbox 部分）](../diagrams/09-sider-bot-target.png)
 
 ## 今日目标
 

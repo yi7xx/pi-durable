@@ -6,11 +6,11 @@
 
 ## 先看图
 
-![一次回答的流转](../diagrams/03-run-flow.svg)
+![一次回答的流转](../diagrams/03-run-flow.png)
 
-![所有权树](../diagrams/08-ownership-tree.svg)
+![所有权树](../diagrams/08-ownership-tree.png)
 
-![Sider Bot 参考架构（草案）](../diagrams/09-sider-bot-target.svg)
+![Sider Bot 参考架构（草案）](../diagrams/09-sider-bot-target.png)
 
 ## 今日目标
 

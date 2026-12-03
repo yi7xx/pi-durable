@@ -8,7 +8,7 @@
 
 ## 先看图
 
-![Sider Bot 参考架构（今天用你的结论改写它）](../diagrams/09-sider-bot-target.svg)
+![Sider Bot 参考架构（今天用你的结论改写它）](../diagrams/09-sider-bot-target.png)
 
 ## 今日目标
 

@@ -8,9 +8,9 @@
 
 ## 先看图
 
-![group commit](../diagrams/04-group-commit.svg)
+![group commit](../diagrams/04-group-commit.png)
 
-![整体架构（重看 Session 层）](../diagrams/01-architecture.svg)
+![整体架构（重看 Session 层）](../diagrams/01-architecture.png)
 
 ## 今日目标
 
