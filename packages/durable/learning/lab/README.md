@@ -1,5 +1,18 @@
 # Sider Bot 实验室：先看它干了什么，再读文档
 
+## 从这里开始：一条消息的完整旅程
+
+```bash
+cd packages/durable
+node --conditions=source --experimental-strip-types --no-warnings learning/lab/journey.ts
+```
+
+一条飞书消息从 webhook 进来，经过查天气、设提醒、回复、到点提醒，中间被 kill -9 五次，6 个进程接力做完。每次死掉后直接用 SQL 打印数据库内容。配套讲解：[`JOURNEY.md`](JOURNEY.md)（数据流、表结构、什么时候存、什么时候恢复、哪些要自己做）。
+
+跑完旅程，再用下面的 7 个场景把单个知识点看细。
+
+---
+
 `test/examples/` 里的示例是写给已经懂 durable 的人看的，只打印结果，看不到中间过程。
 
 这个实验室做了一个迷你 Sider Bot：能聊天、有记忆、会设提醒。它会把 **pi-durable 每一次交给数据库的写入原样打印出来**，并配上中文解释。你能直接看到：一条消息进来以后，数据库里依次写了什么；进程被 kill 之后，新进程是怎么接着干的。
